@@ -44,6 +44,11 @@ XSocialMiner/
         └── utils.py                cookie loading, output formatting
 ```
 
+## Prerequisites
+
+- Windows with the .NET 8 SDK installed
+- Python 3.12+ with `pip` available on `PATH`
+
 ## Getting started
 
 ### 1. Python dependencies
