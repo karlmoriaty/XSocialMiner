@@ -134,7 +134,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private async void OnTweetsScraped(object? sender, List<Tweet> newTweets)
     {
-        _dispatcher.Invoke(async () =>
+        await _dispatcher.InvokeAsync(async () =>
         {
             foreach (var tweet in newTweets)
             {

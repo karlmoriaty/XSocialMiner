@@ -20,7 +20,7 @@ data is sent anywhere else.
 
 ## Stack
 
-- C# 12 / WPF / .NET 8.0
+- C# 14 / WPF / .NET 10.0
 - Entity Framework Core + SQLite
 - CommunityToolkit.Mvvm
 - Python 3.12 + Playwright + browser-cookie3
@@ -46,7 +46,7 @@ XSocialMiner/
 
 ## Prerequisites
 
-- Windows with the .NET 8 SDK installed
+- Windows with the .NET 10 SDK installed
 - Python 3.12+ with `pip` available on `PATH`
 
 ## Getting started
