@@ -13,3 +13,10 @@ obj/
 *.db-shm
 *.db-wal
 .trae/
+
+data/
+publish/
+config.local.sh
+mysql.conn
+!samples/*.log
+

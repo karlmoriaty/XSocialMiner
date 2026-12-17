@@ -1,112 +1,139 @@
 # XSocialMiner
 
-A local social-data collection and analysis tool for indie developers and
-researchers. A Python + Playwright scraper collects data from X (Twitter); a WPF
-front end provides job control, live progress, browsing and trend charts.
+从「单机社交数据抓取工具」演进为「网站流量日志分析平台」的一次版本升级。
 
-Everything stays on your machine: tweets go into a local SQLite database, and no
-data is sent anywhere else.
+v1 是一个本地抓取工具：Python + Playwright 抓取 X（Twitter）内容，WPF 前端展示任务与趋势，数据落 SQLite。
+v2 保留原有 WPF 前端资产，新增 C# 访问日志生成器、B 站真实采集器，并接入 Flume → HDFS → MapReduce → Hive → Sqoop → MySQL 的大数据链路，由 WPF 看板直连结果库展示指标。
 
-## Features
+## 系统架构
 
-- **Collection jobs** — keyword search and profile/URL scraping driven by the
-  Python scraper.
-- **Live monitoring** — the WPF host shows job state, progress and scraper errors in
-  real time.
-- **Browsing** — tweets stored in SQLite, queryable by keyword, time range and
-  author.
-- **Trend analysis** — built-in charts for topic popularity over time.
-- **Multiple tasks** — configure several keywords or user lists at once.
+```
+┌──────────────────────┐        ┌────────────┐        ┌─────────────┐
+│ XSocialMiner.LogGen  │  log   │   Flume    │  HDFS  │ MapReduce   │
+│ (C# 模拟访问日志)      ├───────►│ exec+hdfs  ├───────►│ 清洗/异常分离 │
+└──────────────────────┘        └────────────┘        └──────┬──────┘
+┌──────────────────────┐                                     │
+│ XSocialMiner.Collector│  real status/bytes/rt               │ CSV
+│ (C# 真实采集样本)      │                                     ▼
+└──────────────────────┘                            ┌──────────────────┐
+                                                    │ Hive xlog_dw     │
+                                                    │ ODS→DWD→DWS      │
+                                                    └────────┬─────────┘
+                                                             │ Sqoop
+                                                             ▼
+┌──────────────────────┐        ┌────────────┐        ┌──────────────┐
+│ DarknessRise (WPF)   │◄───────┤  MySQL     │◄───────┤ xlog_report  │
+│ 看板：PV/UV/状态码/分时 │ 查询   │ 结果库      │  导出   │ 六张结果表     │
+└──────────────────────┘        └────────────┘        └──────────────┘
+```
 
-## Stack
-
-- C# 14 / WPF / .NET 10.0
-- Entity Framework Core + SQLite
-- CommunityToolkit.Mvvm
-- Python 3.12 + Playwright + browser-cookie3
-
-## Layout
+## 目录结构
 
 ```
 XSocialMiner/
-├── DarknessRise/                   WPF front end
-│   ├── ViewModels/MainWindowViewModel.cs
-│   ├── Models/                     Tweet / ScrapeTask / Configuration
-│   ├── Data/AppDbContext.cs        SQLite context
-│   └── Services/
-│       ├── DatabaseService.cs
-│       └── PythonScraperService.cs bridge to the scraper process
-└── python/
-    ├── requirements.txt
-    └── x_miner/
-        ├── cli.py                  CLI entry point
-        ├── scraper.py              Playwright scraper
-        └── utils.py                cookie loading, output formatting
+├── DarknessRise/                WPF 前端（v2 中改造为数据看板）
+├── src/
+│   └── XSocialMiner.Core/       日志模型与解析器（C#）
+├── tools/
+│   ├── XSocialMiner.LogGen/     模拟访问日志生成器（C# 控制台）
+│   └── XSocialMiner.Collector/  真实采集器（规划中）
+├── tests/
+│   └── XSocialMiner.Tests/      xUnit 测试（格式契约、生成器）
+├── hadoop/
+│   ├── xlog-clean/              MapReduce 清洗工程（Java + Maven）
+│   ├── conf/                    Flume 采集配置模板
+│   └── sql/                     Hive DDL、指标 SQL、MySQL DDL
+├── scripts/                     采集/清洗/建仓/导出/核对脚本
+├── samples/                     日志样本（契约样例）
+└── python/                      v1 的 X 抓取器（legacy，保留不删除）
 ```
 
-## Prerequisites
+## 访问日志格式
 
-- Windows with the .NET 10 SDK installed
-- Python 3.12+ with `pip` available on `PATH`
+一行一条，与 Nginx combined 兼容，`remote_user` 位承载采集会话：
 
-## Getting started
-
-### 1. Python dependencies
-
-```bash
-cd python
-pip install -r requirements.txt
-playwright install chromium
+```
+192.168.30.11 - sess-KM0239-20261215T093000-01 [15/Dec/2026:09:30:00 +0800] "GET /x/web-interface/view?bvid=BV1xx411c7mD HTTP/1.1" 200 18432 "-" "Mozilla/5.0 ..." 0.352
 ```
 
-### 2. Run the WPF app
+| 字段 | 含义 |
+|---|---|
+| remote_ip | 采集节点 IP |
+| session_id | 访客会话，`sess-KM0239-<时间戳>-<序号>` |
+| time_local | `dd/MMM/yyyy:HH:mm:ss +0800` |
+| request | 方法 + 路径 + 协议 |
+| status / body_bytes | HTTP 状态码、响应字节数 |
+| referer / user_agent | 扩展字段 |
+| request_time | 响应耗时（秒） |
+
+## 快速开始
+
+### 1. 生成模拟日志（Windows）
+
+```powershell
+.\scripts\windows\01-gen-log.ps1 -Days 3 -RowsPerDay 35000 -Start 2026-12-15
+```
+
+输出 `data/access-20261215.log` 等文件，共约 10.5 万行。
+
+### 2. 上传到集群
+
+```powershell
+.\scripts\windows\02-upload.ps1 -Host 192.168.30.11
+```
+
+### 3. 采集进 HDFS
 
 ```bash
+cd scripts && cp config.local.sh.example config.local.sh   # 填入数据库口令
+./03-start-flume.sh 2026-12-15
+```
+
+### 4. 清洗
+
+```bash
+./04-run-mr.sh
+```
+
+### 5. 建仓与去重
+
+```bash
+./05-hive-build.sh
+./06-hive-analyze.sh
+```
+
+### 6. 导出与核对
+
+```bash
+./07-sqoop-export.sh
+./99-verify.sh 2026-12-15
+```
+
+### 7. 看板
+
+```powershell
 dotnet run --project DarknessRise/DarknessRise.csproj
 ```
 
-The SQLite database is created on first run at
-`%LocalApplicationData%\LocalSocialMiner\lsm.db`.
+## 环境版本
 
-### 3. Run the scraper standalone (optional)
+| 组件 | 版本 |
+|---|---|
+| CentOS | 7.9 |
+| JDK | 8 |
+| Hadoop | 3.3.0 |
+| Flume | 1.9.0 |
+| Hive | 3.1.2 |
+| Sqoop | 1.4.7 |
+| MySQL | 5.7 |
+| .NET | 10.0 |
+| Maven | 3.9 |
 
-```bash
-# keyword search
-python python/x_miner/cli.py --keyword "AI" --max-tweets 20
+## 数据声明
 
-# any X URL: profile, search results, thread
-python python/x_miner/cli.py --url "https://x.com/elonmusk" --max-tweets 10
-python python/x_miner/cli.py --url "https://x.com/search?q=python&f=live" --max-tweets 30
-```
-
-## Host/scraper protocol
-
-`PythonScraperService` launches the scraper as a child process and parses its
-output:
-
-- **Script path** — `python/x_miner/cli.py`, resolved relative to the WPF
-  executable.
-- **Interpreter** — `PYTHON_PATH` first, then `python` on `PATH`, then common
-  install locations.
-- **Logs** — written to **stderr** and streamed into the UI.
-- **Data** — tweets are emitted to **stdout** as a single line prefixed with
-  `TWEETS:` followed by a JSON array.
-
-```
-TWEETS:[{"author_name":"...","author_handle":"...","content":"...","timestamp":"2024-01-01T00:00:00+00:00","likes":10,"retweets":2,"replies":1,"bookmarks":0,"url":"https://x.com/...","scraped_at":"2024-01-01T12:00:00+00:00"}]
-```
-
-## Cookies and login
-
-`browser-cookie3` tries to read existing X cookies from a local Chrome, Edge or
-Firefox profile. If you are logged in there, the scraper can reach content that is
-only visible to signed-in users; otherwise it still collects public tweets.
-
-## Notes
-
-- Intended for collecting public data only, and for respecting the target
-  platform's terms of service.
-- Keep request rates low so scraping does not put load on the target.
+- 主数据由 `XSocialMiner.LogGen` 模拟生成，符合课程「模拟网站访问日志数据」的要求，可复现（固定 seed）。
+- `XSocialMiner.Collector` 仅在需要真实样本时使用，遵守目标站 robots 与频率限制，不登录、不绕过风控。
+- 仓库不包含任何真实用户名、口令或个人信息；数据目录 `data/` 已被忽略。
 
 ## License
 

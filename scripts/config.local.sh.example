@@ -1,0 +1,2 @@
+# 复制本文件为 config.local.sh 后填写，config.local.sh 已被 .gitignore 排除
+export MYSQL_PASS='在此填写数据库口令'
