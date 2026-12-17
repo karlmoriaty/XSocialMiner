@@ -20,3 +20,5 @@ config.local.sh
 mysql.conn
 !samples/*.log
 
+target/
+
