@@ -1,3 +1,4 @@
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 """Playwright-based X (Twitter) scraper.
 
 Scrapes public X profile or search pages and extracts tweet data.

@@ -1,4 +1,5 @@
-﻿<Application x:Class="DarknessRise.App"
+﻿<!-- Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty -->
+<Application x:Class="DarknessRise.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:DarknessRise"

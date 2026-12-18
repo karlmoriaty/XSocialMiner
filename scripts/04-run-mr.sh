@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 提交 MapReduce 清洗作业并打印计数器
 set -eu
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 using System.Globalization;
 using System.Text;
 using XSocialMiner.Core;

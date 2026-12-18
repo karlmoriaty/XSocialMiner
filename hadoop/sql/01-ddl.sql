@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 -- 网站流量日志数据仓库 DDL
 -- 库：xlog_dw
 -- 学生：2499041610239 杨鸿记　任务编号：KM-0239

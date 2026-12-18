@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 指标分析：生成六张 DWS 结果表
 set -eu
 

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 a1.sources = r1
 a1.sinks = k1
 a1.channels = c1

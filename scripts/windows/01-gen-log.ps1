@@ -1,4 +1,5 @@
-﻿<#
+﻿# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
+<#
 .SYNOPSIS
     生成模拟访问日志（Windows 侧执行）
 .EXAMPLE

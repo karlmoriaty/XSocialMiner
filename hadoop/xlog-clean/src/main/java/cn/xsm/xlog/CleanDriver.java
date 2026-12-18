@@ -1,3 +1,4 @@
+// Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 package cn.xsm.xlog;
 
 import org.apache.hadoop.conf.Configuration;

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 导出六张结果表到 MySQL：先清空再导出，逐表核对条数
 set -eu
 

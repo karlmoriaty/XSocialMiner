@@ -1,20 +1,24 @@
 # XSocialMiner
 
-从「单机社交数据抓取工具」演进为「网站流量日志分析平台」的一次版本升级。
+> **© 2026 karlmoriaty. All rights reserved.**
+> Copyright owner: [karlmoriaty](https://github.com/karlmoriaty) · Author: [karlmoriaty](https://github.com/karlmoriaty)
+> This project and its source code, documentation and data samples are the property of karlmoriaty unless otherwise stated. Unauthorized commercial use or removal of this notice is prohibited.
 
-v1 是一个本地抓取工具：Python + Playwright 抓取 X（Twitter）内容，WPF 前端展示任务与趋势，数据落 SQLite。
-v2 保留原有 WPF 前端资产，新增 C# 访问日志生成器、B 站真实采集器，并接入 Flume → HDFS → MapReduce → Hive → Sqoop → MySQL 的大数据链路，由 WPF 看板直连结果库展示指标。
+A version upgrade that evolves from a "standalone social data scraper" into a "website traffic log analytics platform".
 
-## 系统架构
+v1 is a local scraping tool: Python + Playwright scrapes X (Twitter) content, a WPF front end shows tasks and trends, and data is stored in SQLite.
+v2 keeps the original WPF front-end assets, adds a C# access log generator and a Bilibili real collector, and plugs into a big-data pipeline of Flume → HDFS → MapReduce → Hive → Sqoop → MySQL, with the WPF dashboard connecting directly to the result database for metrics.
+
+## Architecture
 
 ```
 ┌──────────────────────┐        ┌────────────┐        ┌─────────────┐
 │ XSocialMiner.LogGen  │  log   │   Flume    │  HDFS  │ MapReduce   │
-│ (C# 模拟访问日志)      ├───────►│ exec+hdfs  ├───────►│ 清洗/异常分离 │
+│ (C# synthetic logs)  ├───────►│ exec+hdfs  ├───────►│ clean/split │
 └──────────────────────┘        └────────────┘        └──────┬──────┘
 ┌──────────────────────┐                                     │
-│ XSocialMiner.Collector│  real status/bytes/rt               │ CSV
-│ (C# 真实采集样本)      │                                     ▼
+│ XSocialMiner.Collector│  real status/bytes/rt              │ CSV
+│ (C# real collector)   │                                     ▼
 └──────────────────────┘                            ┌──────────────────┐
                                                     │ Hive xlog_dw     │
                                                     │ ODS→DWD→DWS      │
@@ -23,101 +27,101 @@ v2 保留原有 WPF 前端资产，新增 C# 访问日志生成器、B 站真实
                                                              ▼
 ┌──────────────────────┐        ┌────────────┐        ┌──────────────┐
 │ DarknessRise (WPF)   │◄───────┤  MySQL     │◄───────┤ xlog_report  │
-│ 看板：PV/UV/状态码/分时 │ 查询   │ 结果库      │  导出   │ 六张结果表     │
+│ PV/UV/status/hour    │ query  │ result DB  │ export │ 6 result tbls│
 └──────────────────────┘        └────────────┘        └──────────────┘
 ```
 
-## 目录结构
+## Repository layout
 
 ```
 XSocialMiner/
-├── DarknessRise/                WPF 前端（v2 中改造为数据看板）
+├── DarknessRise/                WPF front end (reworked into the data dashboard in v2)
 ├── src/
-│   └── XSocialMiner.Core/       日志模型与解析器（C#）
+│   └── XSocialMiner.Core/       Log models and parser (C#)
 ├── tools/
-│   ├── XSocialMiner.LogGen/     模拟访问日志生成器（C# 控制台）
-│   └── XSocialMiner.Collector/  真实采集器（规划中）
+│   ├── XSocialMiner.LogGen/     Synthetic access log generator (C# console)
+│   └── XSocialMiner.Collector/  Real collector (planned)
 ├── tests/
-│   └── XSocialMiner.Tests/      xUnit 测试（格式契约、生成器）
+│   └── XSocialMiner.Tests/      xUnit tests (format contract, generator)
 ├── hadoop/
-│   ├── xlog-clean/              MapReduce 清洗工程（Java + Maven）
-│   ├── conf/                    Flume 采集配置模板
-│   └── sql/                     Hive DDL、指标 SQL、MySQL DDL
-├── scripts/                     采集/清洗/建仓/导出/核对脚本
-├── samples/                     日志样本（契约样例）
-└── python/                      v1 的 X 抓取器（legacy，保留不删除）
+│   ├── xlog-clean/              MapReduce cleaning project (Java + Maven)
+│   ├── conf/                    Flume ingestion config template
+│   └── sql/                     Hive DDL, metric SQL, MySQL DDL
+├── scripts/                     Ingest / clean / build / export / verify scripts
+├── samples/                     Log samples (contract examples)
+└── python/                      v1 X scraper (legacy, kept untouched)
 ```
 
-## 访问日志格式
+## Access log format
 
-一行一条，与 Nginx combined 兼容，`remote_user` 位承载采集会话：
+One record per line, compatible with Nginx combined, with the `remote_user` field carrying the collection session:
 
 ```
 192.168.30.11 - sess-KM0239-20261215T093000-01 [15/Dec/2026:09:30:00 +0800] "GET /x/web-interface/view?bvid=BV1xx411c7mD HTTP/1.1" 200 18432 "-" "Mozilla/5.0 ..." 0.352
 ```
 
-| 字段 | 含义 |
+| Field | Meaning |
 |---|---|
-| remote_ip | 采集节点 IP |
-| session_id | 访客会话，`sess-KM0239-<时间戳>-<序号>` |
+| remote_ip | Collection node IP |
+| session_id | Visitor session, `sess-KM0239-<timestamp>-<seq>` |
 | time_local | `dd/MMM/yyyy:HH:mm:ss +0800` |
-| request | 方法 + 路径 + 协议 |
-| status / body_bytes | HTTP 状态码、响应字节数 |
-| referer / user_agent | 扩展字段 |
-| request_time | 响应耗时（秒） |
+| request | Method + path + protocol |
+| status / body_bytes | HTTP status code, response bytes |
+| referer / user_agent | Extension fields |
+| request_time | Response time (seconds) |
 
-## 快速开始
+## Quick start
 
-### 1. 生成模拟日志（Windows）
+### 1. Generate synthetic logs (Windows)
 
 ```powershell
 .\scripts\windows\01-gen-log.ps1 -Days 3 -RowsPerDay 35000 -Start 2026-12-15
 ```
 
-输出 `data/access-20261215.log` 等文件，共约 10.5 万行。
+Outputs `data/access-20261215.log` and similar files, about 105k lines in total.
 
-### 2. 上传到集群
+### 2. Upload to the cluster
 
 ```powershell
 .\scripts\windows\02-upload.ps1 -Host 192.168.30.11
 ```
 
-### 3. 采集进 HDFS
+### 3. Ingest into HDFS
 
 ```bash
-cd scripts && cp config.local.sh.example config.local.sh   # 填入数据库口令
+cd scripts && cp config.local.sh.example config.local.sh   # fill in database credentials
 ./03-start-flume.sh 2026-12-15
 ```
 
-### 4. 清洗
+### 4. Clean
 
 ```bash
 ./04-run-mr.sh
 ```
 
-### 5. 建仓与去重
+### 5. Build the warehouse and deduplicate
 
 ```bash
 ./05-hive-build.sh
 ./06-hive-analyze.sh
 ```
 
-### 6. 导出与核对
+### 6. Export and verify
 
 ```bash
 ./07-sqoop-export.sh
 ./99-verify.sh 2026-12-15
 ```
 
-### 7. 看板
+### 7. Dashboard
 
 ```powershell
 dotnet run --project DarknessRise/DarknessRise.csproj
 ```
 
-## 环境版本
+## Environment versions
 
-| 组件 | 版本 |
+| Component | Version |
 |---|---|
 | CentOS | 7.9 |
 | JDK | 8 |
@@ -129,12 +133,17 @@ dotnet run --project DarknessRise/DarknessRise.csproj
 | .NET | 10.0 |
 | Maven | 3.9 |
 
-## 数据声明
+## Data statement
 
-- 主数据由 `XSocialMiner.LogGen` 模拟生成，符合课程「模拟网站访问日志数据」的要求，可复现（固定 seed）。
-- `XSocialMiner.Collector` 仅在需要真实样本时使用，遵守目标站 robots 与频率限制，不登录、不绕过风控。
-- 仓库不包含任何真实用户名、口令或个人信息；数据目录 `data/` 已被忽略。
+- The primary data is synthetically generated by `XSocialMiner.LogGen`, in line with the course requirement of "simulated website access logs", and is reproducible (fixed seed).
+- `XSocialMiner.Collector` is only used when real samples are needed; it respects the target site's robots policy and rate limits, and never logs in or bypasses anti-bot protections.
+- The repository contains no real usernames, credentials or personal information; the `data/` directory is ignored.
 
-## License
+## Copyright & License
 
-MIT
+© 2026 **karlmoriaty** — Copyright owner and author of XSocialMiner.
+
+- Owner homepage: [https://github.com/karlmoriaty](https://github.com/karlmoriaty)
+- Repository: [https://github.com/karlmoriaty/XSocialMiner](https://github.com/karlmoriaty/XSocialMiner)
+
+Released under the [MIT License](LICENSE). Any copy, modification or redistribution of this project or its substantial portions must retain the above copyright notice and this permission notice. The name **karlmoriaty** and this notice may not be removed or altered.

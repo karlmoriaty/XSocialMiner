@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 -- 建仓：注册 ODS 分区 → 去重写入 DWD
 USE xlog_dw;
 

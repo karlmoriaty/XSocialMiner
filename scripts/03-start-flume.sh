@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 通过 Flume 把一个业务日的日志采集进 HDFS
 # 用法：./03-start-flume.sh 2026-12-15
 set -eu

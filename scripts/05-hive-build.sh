@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 建仓：建库建表 + 注册分区 + 去重写入 DWD
 set -eu
 

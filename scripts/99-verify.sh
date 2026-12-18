@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 # 三处一致性核对：Hive 与 MySQL 同一天 PV/UV
 set -eu
 

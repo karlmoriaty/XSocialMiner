@@ -1,3 +1,4 @@
+-- Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 -- MySQL 结果库：xlog_report
 CREATE DATABASE IF NOT EXISTS xlog_report DEFAULT CHARACTER SET utf8;
 

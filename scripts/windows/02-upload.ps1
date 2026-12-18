@@ -1,4 +1,5 @@
-﻿<#
+﻿# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
+<#
 .SYNOPSIS
     把生成的日志上传到 hadoop1 的采集目录
 .EXAMPLE

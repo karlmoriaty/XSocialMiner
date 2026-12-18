@@ -1,3 +1,4 @@
+# Copyright (c) 2026 karlmoriaty. All rights reserved. | XSocialMiner | https://github.com/karlmoriaty
 """Utilities for loading browser cookies and formatting output."""
 
 from __future__ import annotations
